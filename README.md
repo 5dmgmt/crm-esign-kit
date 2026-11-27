@@ -1,6 +1,6 @@
 # crm-esign-kit
 
-> **試用版（0.2.2）です。** 本番の Supabase・Google・Vercel での通しの確認は、これから進めます。気づいた点は Issue でお知らせください。
+> **試用版（0.2.3）です。** 本番の Supabase・Google・Vercel での通しの確認は、これから進めます。気づいた点は Issue でお知らせください。
 
 自社の Vercel と Supabase に入れて使う、顧客台帳と電子契約のキットです。連絡先・メモ・やりとり・資料と、契約書の作成から署名・締結記録までを、一つの管理画面で扱えます。連絡先や契約書などのデータは、自社で作った Supabase のプロジェクトに保存されます（メールを送る設定にした場合、メールは選んだ送信サービスを通ります）。
 
@@ -192,7 +192,7 @@ cp kit.config.example.ts kit.config.ts
 
 - **ローカル（1Password を使わない場合）**: `.env.example` を `.env.local` に写し、ご自身のエディタで値を入れます。
 - **どちらの場合も**: `.env.local` は `.gitignore` で除外されています。ローカルでは `SITE_URL` と `NEXTAUTH_URL` を `http://localhost:3000` にします（`.env.tpl` は初めからその値です）。
-- **Vercel**: プロジェクトの Settings → Environment Variables の画面か、`vercel env add <名前> production` で Production に入れます。秘密の値は sensitive にします（CLI では `--sensitive` を付けます）。環境変数を変えたあとは、デプロイし直すと反映されます。
+- **Vercel**: プロジェクトの Settings → Environment Variables の画面か、`vercel env add <名前> production` で Production に入れます。秘密の値は sensitive にします（CLI では `--sensitive` を付けます）。名前が `NEXT_PUBLIC_` で始まる公開の値は、CLI が sensitive を受け付けないので `--no-sensitive` にします。環境変数を変えたあとは、デプロイし直すと反映されます。
 - 秘密の値は、チャットやファイル、コミットに書かずに扱ってください。
 - 管理画面は、`SITE_URL` と同じ URL で開いて使います。別の URL（Vercel が自動で付ける `*.vercel.app` やプレビューの URL など）で開くと、保存などの書き込み操作が「この操作は管理画面から行ってください」で止まります。
 
