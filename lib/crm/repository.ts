@@ -87,7 +87,7 @@ export async function getContactKarte(id: string): Promise<ContactKarte | null> 
     db.from("interactions").select("*").eq("contact_id", id).order("occurred_at", { ascending: false }),
     listDocumentsForContact(id),
     db.from("esign_documents")
-      .select("id,doc_number,title,status,sent_at,client_signed_at")
+      .select("id,doc_number,title,status,sent_at,client_signed_at,token_expires_at")
       .eq("contact_id", id)
       .order("created_at", { ascending: false }),
   ]);

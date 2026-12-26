@@ -4,7 +4,10 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { getKitConfig } from "@/lib/config";
 import { formatDocNumber, type EsignDocument } from "@/lib/esign/core";
+import { logNotifyFailure } from "@/lib/esign/notify-log";
 import { sendMailMessage } from "@/lib/esign/transport";
+
+export type SignRequestMailResult = "sent" | "skipped" | "failed";
 
 export function formatJst(iso: string): string {
   return new Intl.DateTimeFormat("ja-JP", {
@@ -35,14 +38,21 @@ function commonValues(doc: EsignDocument, signUrl: string): Record<string, strin
   };
 }
 
-export async function sendSignRequestMail(doc: EsignDocument, signUrl: string): Promise<boolean> {
-  const text = await renderMailTemplate("sign-request", commonValues(doc, signUrl));
-  const result = await sendMailMessage({
-    to: doc.client_email,
-    subject: `【契約書】${doc.title}のご確認をお願いします`,
-    text,
-  });
-  return result.ok;
+// 契約書は作成済みの段階で呼ぶため、例外は外へ出さず "failed" にする
+export async function sendSignRequestMail(doc: EsignDocument, signUrl: string): Promise<SignRequestMailResult> {
+  try {
+    const text = await renderMailTemplate("sign-request", commonValues(doc, signUrl));
+    const result = await sendMailMessage({
+      to: doc.client_email,
+      subject: `【契約書】${doc.title}のご確認をお願いします`,
+      text,
+    });
+    if (!result.ok) return "failed";
+    return result.skipped ? "skipped" : "sent";
+  } catch {
+    logNotifyFailure("mail");
+    return "failed";
+  }
 }
 
 export async function sendSignedMails(doc: EsignDocument, signUrl: string): Promise<boolean> {

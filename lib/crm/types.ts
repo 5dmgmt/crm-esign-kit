@@ -70,6 +70,7 @@ export type ContactKarte = {
     status: "sent" | "signed" | "void";
     sent_at: string;
     client_signed_at: string | null;
+    token_expires_at: string;
   }>;
 };
 

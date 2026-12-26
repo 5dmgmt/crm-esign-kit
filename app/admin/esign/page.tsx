@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { formatDocNumber, listEsignDocuments } from "@/lib/esign/core";
+import { esignStatusLabel } from "@/lib/esign/status";
 
 function dateTime(value: string | null): string {
   if (!value) return "—";
@@ -9,8 +10,6 @@ function dateTime(value: string | null): string {
     timeStyle: "short",
   }).format(new Date(value));
 }
-
-const statusLabels = { sent: "署名待ち", signed: "締結済み", void: "無効" } as const;
 
 export default async function EsignListPage() {
   let documents;
@@ -42,7 +41,7 @@ export default async function EsignListPage() {
                   <td><Link href={`/admin/esign/${doc.id}`}>{formatDocNumber(doc.doc_number)}</Link></td>
                   <td>{doc.title}</td>
                   <td>{doc.client_company || doc.client_representative}</td>
-                  <td><span className="status">{statusLabels[doc.status]}</span></td>
+                  <td><span className="status">{esignStatusLabel(doc)}</span></td>
                   <td>{dateTime(doc.sent_at)}</td>
                   <td>{dateTime(doc.client_signed_at)}</td>
                 </tr>

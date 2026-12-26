@@ -11,6 +11,7 @@ export default function SignForm({ token, clientKind, defaultCompany }: { token:
   const [website, setWebsite] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
+  const [recorded, setRecorded] = useState(false);
   const submittingRef = useRef(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -23,6 +24,7 @@ export default function SignForm({ token, clientKind, defaultCompany }: { token:
     submittingRef.current = true;
     setSubmitting(true);
     setMessage("");
+    setRecorded(false);
     try {
       const response = await fetch("/api/esign/sign", {
         method: "POST",
@@ -38,6 +40,7 @@ export default function SignForm({ token, clientKind, defaultCompany }: { token:
         setMessage(payload.reason ?? "電子署名を記録できませんでした。（入力内容は残っています）");
         return;
       }
+      setRecorded(true);
       router.refresh();
     } catch {
       setMessage("電子署名を記録できませんでした。通信状態をご確認ください。（入力内容は残っています）");
@@ -56,6 +59,7 @@ export default function SignForm({ token, clientKind, defaultCompany }: { token:
       <div className="honeypot" aria-hidden="true"><label>ウェブサイト<input value={website} onChange={(event) => setWebsite(event.target.value)} tabIndex={-1} autoComplete="off" /></label></div>
       <button className="primary" type="submit" disabled={submitting}>{submitting ? "記録しています…" : "同意して電子署名"}</button>
       {message ? <p className="message error" role="status">{message}</p> : null}
+      {recorded ? <p className="message" role="status">締結記録を読み込んでいます。表示が変わらないときは、ページを読み込み直してください。</p> : null}
     </form>
   );
 }

@@ -30,8 +30,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       return Response.json({ ok: false, reason: "署名待ちの契約書だけ、リンクを作り直せます。" }, { status: 404 });
     }
     const signUrl = `${getKitConfig().siteUrl}/contract/sign/${result.token}`;
-    const data = { docNumber: formatDocNumber(result.doc.doc_number), signUrl };
-    if ((body as { sendMail: boolean }).sendMail && !(await sendSignRequestMail(result.doc, signUrl))) {
+    const mail = (body as { sendMail: boolean }).sendMail ? await sendSignRequestMail(result.doc, signUrl) : "not_requested";
+    const data = { docNumber: formatDocNumber(result.doc.doc_number), signUrl, mail };
+    if (mail === "failed") {
       return Response.json(
         { ok: false, reason: "新しいリンクを作りましたが、メールを送信できませんでした。署名用リンクをお渡しください。", data },
         { status: 502 },

@@ -108,7 +108,7 @@ describe("契約書ひな形", () => {
       path.join(contractsRoot, "komon-mokuteki"),
       "komon-mokuteki",
     );
-    renderUi(createElement(EsignCreateForm, { templates: [template.schema] }));
+    renderUi(createElement(EsignCreateForm, { mailEnabled: false, templates: [template.schema] }));
     const input = screen.getByLabelText(/この契約に含まないこと/) as HTMLTextAreaElement;
     expect(input.value).toContain("本目的の実現に直接関わらない業務");
     expect(input.value).toContain("法律、税務および会計に関する専門的な判断");

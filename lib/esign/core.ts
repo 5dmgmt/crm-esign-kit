@@ -1,6 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 import { getKitConfig } from "@/lib/config";
+import { isTokenExpired } from "@/lib/esign/status";
 import type { ClientKind, ContractFields } from "@/lib/esign/types";
+
+export { isTokenExpired };
 
 export type EsignStatus = "sent" | "signed" | "void";
 
@@ -79,10 +82,6 @@ export function normalizeSignerInput(value: string, max = 60): string {
     .trim()
     .replace(/\s+/g, " ")
     .slice(0, max);
-}
-
-export function isTokenExpired(doc: EsignDocument, now = Date.now()): boolean {
-  return new Date(doc.token_expires_at).getTime() < now;
 }
 
 export function isSignedViewExpired(doc: EsignDocument, now = Date.now()): boolean {

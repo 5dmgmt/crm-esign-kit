@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { formatDocNumber, getEsignDocumentById } from "@/lib/esign/core";
+import { esignStatusLabel } from "@/lib/esign/status";
 import { verifyContractContent } from "@/lib/esign/verify";
 import { getKitConfig } from "@/lib/config";
 import RelinkForm from "./RelinkForm";
@@ -10,22 +11,31 @@ function dateTime(value: string | null): string {
   return new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", dateStyle: "long", timeStyle: "medium" }).format(new Date(value));
 }
 
-const statusLabels = { sent: "署名待ち", signed: "締結済み", void: "無効" } as const;
-
 export default async function EsignDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const doc = await getEsignDocumentById(id);
+  let doc;
+  try {
+    doc = await getEsignDocumentById(id);
+  } catch {
+    return (
+      <main className="shell">
+        <h1>契約書</h1>
+        <p className="message error">契約書を読み込めませんでした。接続設定をご確認ください。</p>
+      </main>
+    );
+  }
   if (!doc) notFound();
   const hashMatches = verifyContractContent(doc.contract_html, doc.content_hash);
   return (
     <main className="shell stack">
-      <div className="page-heading"><div><p className="eyebrow">文書番号 {formatDocNumber(doc.doc_number)}</p><h1>{doc.title}</h1></div><span className="status">{statusLabels[doc.status]}</span></div>
+      <div className="page-heading"><div><p className="eyebrow">文書番号 {formatDocNumber(doc.doc_number)}</p><h1>{doc.title}</h1></div><span className="status">{esignStatusLabel(doc)}</span></div>
       {!hashMatches ? <p className="message error"><strong>ハッシュ不一致:</strong> 保存後に契約本文が変わっています。署名を進めず、内容をご確認ください。</p> : <p className="message success">ハッシュ照合: 一致</p>}
       <section className="card">
         <h2>締結記録</h2>
         <dl className="record-grid">
           <div><dt>お客様</dt><dd>{doc.client_company ? `${doc.client_company} / ` : ""}{doc.client_representative}</dd></div>
           <div><dt>送付日時</dt><dd>{dateTime(doc.sent_at)}（日本時間）</dd></div>
+          {doc.status === "sent" ? <div><dt>署名の期限</dt><dd>{dateTime(doc.token_expires_at)}（日本時間）</dd></div> : null}
           <div><dt>締結日時</dt><dd>{doc.client_signed_at ? `${dateTime(doc.client_signed_at)}（日本時間）` : "—"}</dd></div>
           <div><dt>署名者</dt><dd>{doc.client_sign_name ?? "—"}</dd></div>
           <div><dt>発行者の署名記録</dt><dd>{doc.issuer_name} / {dateTime(doc.issuer_signed_at)}（日本時間）</dd></div>
@@ -34,7 +44,7 @@ export default async function EsignDetailPage({ params }: { params: Promise<{ id
         </dl>
       </section>
       <article className="contract-frame" dangerouslySetInnerHTML={{ __html: doc.contract_html }} />
-      {doc.status === "sent" ? <RelinkForm id={doc.id} signingTokenDays={getKitConfig().signingTokenDays} /> : null}
+      {doc.status === "sent" ? <RelinkForm id={doc.id} signingTokenDays={getKitConfig().signingTokenDays} mailEnabled={getKitConfig().mail.transport !== "none"} /> : null}
       {doc.status === "sent" ? <VoidForm id={doc.id} /> : null}
     </main>
   );

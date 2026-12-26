@@ -77,20 +77,19 @@ export async function POST(request: Request) {
       contractHtml: rendered.html,
     });
     const signUrl = `${getKitConfig().siteUrl}/contract/sign/${token}`;
-    if (body.sendMail === true && !(await sendSignRequestMail(doc, signUrl))) {
+    const mail = body.sendMail === true ? await sendSignRequestMail(doc, signUrl) : "not_requested";
+    const data = { id: doc.id, docNumber: formatDocNumber(doc.doc_number), signUrl, mail };
+    if (mail === "failed") {
       return Response.json(
         {
           ok: false,
           reason: "契約書は作成されましたが、メールを送信できませんでした。署名用リンクをお渡しください。",
-          data: { id: doc.id, docNumber: formatDocNumber(doc.doc_number), signUrl },
+          data,
         },
         { status: 502 },
       );
     }
-    return Response.json({
-      ok: true,
-      data: { id: doc.id, docNumber: formatDocNumber(doc.doc_number), signUrl },
-    });
+    return Response.json({ ok: true, data });
   } catch (error) {
     if (error instanceof ContractValidationError) {
       return Response.json({ ok: false, reason: error.issues.join(" ") }, { status: 400 });
