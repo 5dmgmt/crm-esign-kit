@@ -86,9 +86,9 @@ npm ci
 ### 2. Supabase のプロジェクトを作る
 
 1. Supabase で新しいプロジェクトを作ります。地域（Region）は、自社とお客様に近い場所（たとえば東京）を選べます。データベースのパスワードは、ご自身で控えておきます。
-2. プロジェクトの設定画面から、次の 2 つを確かめます。値はこのあと環境変数に入れます。
-   - Project URL → `NEXT_PUBLIC_SUPABASE_URL`
-   - API Keys にあるサーバー用の秘密のキー（`service_role`）→ `SUPABASE_SERVICE_ROLE_KEY`。このキーはすべてのデータを読み書きできるため、サーバーの環境変数にだけ置きます。
+2. プロジェクトの設定画面などから、次の 2 つを確かめます。値はこのあと環境変数に入れます。
+   - Project URL → `NEXT_PUBLIC_SUPABASE_URL`。プロジェクトの画面の Connect、または Project Settings の API の所にあります。画面の名前は変わることがあるので、見つからないときは画面内で「Project URL」を探します。
+   - API Keys にあるサーバー用の秘密のキー（新しい形は「Secret key」で `sb_secret_` で始まります。前からの形は `service_role`。どちらかを入れます）→ `SUPABASE_SERVICE_ROLE_KEY`。このキーはすべてのデータを読み書きできるため、サーバーの環境変数にだけ置きます。
 
 ### 3. migrations を番号順に適用する
 
@@ -101,11 +101,12 @@ npm ci
 
 **SQL エディタで適用する場合**: Supabase の画面の SQL Editor に、`0001_init.sql` の中身を貼って実行し、続けて `0002_crm_follow_documents.sql` を同じように実行します。
 
-**supabase CLI で適用する場合**:
+**supabase CLI で適用する場合**: このリポの依存には CLI が入っていないので、`npx` で実行します（初回は取得の確認が出ます）。先にログインします。
 
 ```bash
-supabase link --project-ref <プロジェクトの ID>
-supabase db push
+npx supabase login
+npx supabase link --project-ref <プロジェクトの ID>
+npx supabase db push
 ```
 
 途中でデータベースのパスワードを聞かれたら、ご自身で入力します。CLI の使い方は [Supabase CLI のドキュメント](https://supabase.com/docs/guides/cli)をご覧ください。
@@ -113,6 +114,8 @@ supabase db push
 `0001_init.sql` は、新しいプロジェクトに一度だけ実行します。二度目はテーブルがすでにあるため、エラーで止まります。途中で止まったときは、Table Editor でどこまで入ったかを確かめてから進めます。
 
 ### 4. Google の OAuth クライアントを作る
+
+画面の名前は変わることがあります。
 
 1. Google Cloud コンソールでプロジェクトを作り（既存のものでも使えます）、Google Auth Platform（OAuth 同意画面）でアプリ名とサポート用のメールを設定します。
 2. 「クライアント」から OAuth クライアント ID を作ります。アプリケーションの種類は「ウェブ アプリケーション」です。
@@ -190,9 +193,10 @@ cp kit.config.example.ts kit.config.ts
      op inject -i .env.tpl -o .env.local
      ```
 
-- **ローカル（1Password を使わない場合）**: `.env.example` を `.env.local` に写し、ご自身のエディタで値を入れます。
+- **ローカル（1Password を使わない場合）**: `.env.example` を `.env.local` に写し（`cp .env.example .env.local`）、ご自身のエディタで値を入れます。
 - **どちらの場合も**: `.env.local` は `.gitignore` で除外されています。ローカルでは `SITE_URL` と `NEXTAUTH_URL` を `http://localhost:3000` にします（`.env.tpl` は初めからその値です）。
 - **Vercel**: プロジェクトの Settings → Environment Variables の画面か、`vercel env add <名前> --environment production` で Production に入れます。秘密の値は sensitive にします（CLI では `--sensitive` を付けます）。名前が `NEXT_PUBLIC_` で始まる公開の値は、CLI が sensitive を受け付けないので `--no-sensitive` にします。環境変数を変えたあとは、デプロイし直すと反映されます。
+  - CLI を使う場合は、[手順 8](#8-vercel-にデプロイする) の 3 でプロジェクトを作ったあと、clone したフォルダで `npx vercel login` と `npx vercel link` を先に実行し、`npx vercel env add …` の形で入れます。
 - 秘密の値は、チャットやファイル、コミットに書かずに扱ってください。
 - 管理画面は、`SITE_URL` と同じ URL で開いて使います。別の URL（Vercel が自動で付ける `*.vercel.app` やプレビューの URL など）で開くと、保存などの書き込み操作が「この操作は管理画面から行ってください」で止まります。
 
@@ -206,10 +210,12 @@ npm run dev
 
 `http://localhost:3000/login` を開き、`ADMIN_EMAILS` に入れた Google アカウントでログインします。「今日の予定」が開き、「連絡先」で一件登録できれば、Supabase との接続とログインは整っています。
 
+3000 番が使用中のときは `npm run dev -- -p 3001` で起動します。その場合は、`.env.local` の `SITE_URL` と `NEXTAUTH_URL` を `http://localhost:3001` にし、Google のリダイレクト URI にも `http://localhost:3001/api/auth/callback/google` を登録します。
+
 ### 8. Vercel にデプロイする
 
 1. GitHub で、空の**非公開**リポジトリを新しく作ります。`kit.config.ts` に自社の情報が入るため、Fork ではなく新しいリポジトリを使います。
-2. clone したフォルダで、送り先を付け替えて push します。`kit.config.ts` は `.gitignore` に入っているため、`-f` を付けて加えます。
+2. clone したフォルダで、送り先を付け替えて push します。`kit.config.ts` は `.gitignore` に入っているため、`-f` を付けて加えます。push には GitHub へのログインが要るので、先に `gh auth login` か GitHub Desktop などでログインしておきます。
 
    ```bash
    git remote rename origin upstream
@@ -224,6 +230,7 @@ npm run dev
 3. Vercel の Add New → Project から、そのリポジトリを読み込みます。Framework は Next.js が自動で選ばれます。プロジェクト設定の Node.js の版が 24 以上になっているかを確かめます。
 4. [手順 6](#6-環境変数を入れる) の環境変数を Production に入れ、デプロイします。
 5. 独自ドメインを使う場合は、Vercel の Domains で設定し、`SITE_URL`・`NEXTAUTH_URL`・Google のリダイレクト URI を、その URL にそろえます。
+6. 独自ドメインを使わない場合は、先に一度デプロイし、決まった本番の URL（`〜.vercel.app`）を `SITE_URL` と `NEXTAUTH_URL` に入れ、Google のリダイレクト URI もそろえて、もう一度デプロイします。
 
 ### 9. 自分宛てのテスト契約で一巡する
 
